@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { projects } from "@/content/projects";
 import { getProject, getArticle } from "@/lib/content";
 import { Arrow, Tags } from "@/components/ui";
+import { Markdown } from "@/components/markdown";
+import { Diagram } from "@/components/diagram";
 import { ProjectMedia } from "@/components/project-media";
 import { ProjectLinks } from "@/components/project-links";
 import {
@@ -107,21 +109,13 @@ export default async function CaseStudy({
                   {section.title}
                 </a>
               </h2>
-              {section.paragraphs.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
+              <Markdown>{section.paragraphs.join("\n\n")}</Markdown>
               {section.id === "architecture" && (
-                <figure className="diagram">
-                  <ol>
-                    {project.architecture.nodes.map((node) => (
-                      <li key={node}>{node}</li>
-                    ))}
-                  </ol>
-                  <figcaption>
-                    Architecture illustration reconstructed from the project
-                    notes. {project.architecture.description}
-                  </figcaption>
-                </figure>
+                <Diagram
+                  steps={project.architecture.nodes}
+                  chart={project.architecture.mermaid}
+                  caption={`Architecture illustration reconstructed from the project notes. ${project.architecture.description}`}
+                />
               )}
               {section.id === "architecture" && (
                 <div id="decisions" style={{ marginTop: "3rem" }}>

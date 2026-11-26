@@ -12,7 +12,7 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/sama-mokom-784161283",
   availability:
     "Open to conversations about graduate engineering roles, software engineering, Cloud Engineering, and DevOps opportunities.",
-  lastUpdated: "2026-10-17",
+  lastUpdated: "2026-11-12",
 };
 
 export const introduction = [

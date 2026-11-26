@@ -1,6 +1,6 @@
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
-import { allTags, getArticlesByTag } from "@/lib/content";
+import { allTags, getArticlesByTag, isThinTag } from "@/lib/content";
 import { WritingRow } from "@/components/writing-row";
 import { PageIntro, Arrow } from "@/components/ui";
 import { pageMetadata } from "@/lib/metadata";
@@ -18,6 +18,7 @@ export async function generateMetadata({
     `${tag} notes`,
     `Engineering notes about ${tag}.`,
     `/writing/tags/${tag}`,
+    { index: !isThinTag(tag) },
   );
 }
 export default async function TagArchive({

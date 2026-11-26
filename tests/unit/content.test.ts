@@ -77,6 +77,36 @@ describe("published content contract", () => {
       validateContent({ projects: [invalid, ...projects.slice(1)], articles }),
     ).toThrow(/HTTPS URL/i);
   });
+
+  it("rejects an unclosed code fence that would swallow the rest of the page", () => {
+    const invalid = {
+      ...articles[0],
+      sections: [
+        { ...articles[0].sections[0], paragraphs: ["```bash\necho hi"] },
+        ...articles[0].sections.slice(1),
+      ],
+    };
+    expect(() =>
+      validateContent({ projects, articles: [invalid, ...articles.slice(1)] }),
+    ).toThrow(/unclosed code fence/i);
+  });
+
+  it("rejects a diagram whose Mermaid source is blank", () => {
+    const invalid = {
+      ...articles[0],
+      diagram: { steps: ["One"], caption: "Flow", mermaid: "  " },
+    };
+    expect(() =>
+      validateContent({ projects, articles: [invalid, ...articles.slice(1)] }),
+    ).toThrow(/diagram mermaid/i);
+  });
+
+  it("keeps a real, published code example in the writing", () => {
+    const fences = articles.flatMap((article) =>
+      article.sections.flatMap((section) => section.paragraphs),
+    );
+    expect(fences.some((block) => block.includes("```bash"))).toBe(true);
+  });
 });
 
 describe("reading time", () => {

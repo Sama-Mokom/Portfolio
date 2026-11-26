@@ -1,4 +1,5 @@
 import Link from "@/components/link";
+import { profile } from "@/content/profile";
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -62,7 +63,13 @@ export function SiteFooter() {
               <br />
               Built with Next.js & TypeScript.
               <br />
-              Updated 17 October 2026.
+              Updated{" "}
+              {new Date(profile.lastUpdated).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+              .
             </p>
             <div className="footer-colophon-links">
               <Link className="text-link" href="/about#accessibility">

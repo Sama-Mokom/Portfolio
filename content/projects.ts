@@ -5,6 +5,9 @@
 export interface ContentSection {
   id: string;
   title: string;
+  /** Markdown prose. Each entry is one block; fenced code blocks (with an
+   * optional `title="…"`), ```mermaid fences, lists, tables, and inline
+   * formatting are supported. */
   paragraphs: string[];
 }
 
@@ -33,7 +36,7 @@ export interface Project {
   repository: string | null;
   live: string | null;
   sections: ContentSection[];
-  architecture: { nodes: string[]; description: string };
+  architecture: { nodes: string[]; description: string; mermaid?: string };
   decisions: ProjectDecision[];
   relatedWriting: string[];
 }

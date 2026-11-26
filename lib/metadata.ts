@@ -35,9 +35,10 @@ export function pageMetadata(
   title: string,
   description: string,
   path: string,
-  options: { absoluteTitle?: boolean } = {},
+  options: { absoluteTitle?: boolean; index?: boolean } = {},
 ): Metadata {
   const socialTitle = options.absoluteTitle ? title : `${title} | ${siteName}`;
+  const indexable = hasProductionUrl && options.index !== false;
 
   return {
     title: options.absoluteTitle ? { absolute: title } : title,
@@ -72,7 +73,7 @@ export function pageMetadata(
       description,
       images: [`${siteUrl}/opengraph-image`],
     },
-    robots: hasProductionUrl
+    robots: indexable
       ? {
           index: true,
           follow: true,
@@ -84,6 +85,8 @@ export function pageMetadata(
             "max-video-preview": -1,
           },
         }
-      : { index: false, follow: false },
+      : // Thin-but-useful pages stay crawlable so their links still pass
+        // through; previews of an unconfigured build follow nothing.
+        { index: false, follow: hasProductionUrl },
   };
 }

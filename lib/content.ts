@@ -4,6 +4,7 @@ import {
   type ContentSection,
   type Project,
 } from "../content/projects";
+import { hasBalancedFences } from "./markdown";
 
 export { articles, projects };
 export type { Article, Project, ContentSection };
@@ -24,23 +25,54 @@ export const allTags = [
   ...new Set(articles.flatMap((article) => article.tags)),
 ].sort();
 
+/** A tag archive listing a single post duplicates the post listing and
+ * `/writing` itself. Below this threshold the archive is kept for readers but
+ * excluded from search indexes and the sitemap. */
+export const THIN_TAG_MIN_ARTICLES = 2;
+
+export function tagArticleCount(tag: string): number {
+  return getArticlesByTag(tag).length;
+}
+
+export function isThinTag(tag: string): boolean {
+  return tagArticleCount(tag) < THIN_TAG_MIN_ARTICLES;
+}
+
 /** Whole minutes at the blueprint's 200-word prose reading rate. */
 export function readingTime(text: string): number {
   const words = text.trim().match(/\S+/g)?.length ?? 0;
   return Math.max(1, Math.ceil(words / 200));
 }
 
+const FENCED_BLOCK = /```[^\n]*\n([\s\S]*?)(?:```|$)/g;
+
+/** Separate prose from fenced code so code is counted at half weight and the
+ * fence delimiters themselves never count as readable words. */
+function splitProseAndCode(markdown: string): { prose: string; code: string } {
+  const code: string[] = [];
+  const prose = markdown.replace(FENCED_BLOCK, (_, block: string) => {
+    code.push(block);
+    return " ";
+  });
+  return { prose, code: code.join(" ") };
+}
+
+function wordCount(text: string): number {
+  return text.trim().match(/\S+/g)?.length ?? 0;
+}
+
 export function articleReadingTime(article: Article): number {
-  const prose = [
-    article.summary,
-    ...article.sections.flatMap((section) => [
-      section.title,
-      ...section.paragraphs,
-    ]),
-  ].join(" ");
-  const proseWords = prose.trim().match(/\S+/g)?.length ?? 0;
-  const codeWords = article.code?.value.trim().match(/\S+/g)?.length ?? 0;
-  return Math.max(1, Math.ceil((proseWords + codeWords / 2) / 200));
+  let prose = article.summary;
+  let code = "";
+  for (const section of article.sections) {
+    prose += ` ${section.title}`;
+    for (const paragraph of section.paragraphs) {
+      const split = splitProseAndCode(paragraph);
+      prose += ` ${split.prose}`;
+      code += ` ${split.code}`;
+    }
+  }
+  return Math.max(1, Math.ceil((wordCount(prose) + wordCount(code) / 2) / 200));
 }
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -99,7 +131,28 @@ function assertSections(
     ids.add(section.id);
     assertText(section.title, `${name} section title`);
     assertTextArray(section.paragraphs, `${name}/${section.id} paragraphs`);
+    for (const paragraph of section.paragraphs) {
+      if (!hasBalancedFences(paragraph))
+        fail(`${name}/${section.id} has an unclosed code fence`);
+    }
   }
+}
+
+function assertDiagram(
+  value: unknown,
+  name: string,
+): asserts value is { steps: string[]; caption: string; mermaid?: string } {
+  if (!value || typeof value !== "object")
+    fail(`${name} has malformed diagram`);
+  const diagram = value as {
+    steps?: unknown;
+    caption?: unknown;
+    mermaid?: unknown;
+  };
+  assertTextArray(diagram.steps, `${name} diagram steps`);
+  assertText(diagram.caption, `${name} diagram caption`);
+  if (diagram.mermaid !== undefined)
+    assertText(diagram.mermaid, `${name} diagram mermaid`);
 }
 
 function assertPublicLink(value: unknown, name: string): void {
@@ -175,6 +228,11 @@ export function validateContent(
       project.architecture.description,
       `${project.slug} architecture description`,
     );
+    if (project.architecture.mermaid !== undefined)
+      assertText(
+        project.architecture.mermaid,
+        `${project.slug} architecture mermaid`,
+      );
     if (!Array.isArray(project.decisions) || project.decisions.length < 2)
       fail(`${project.slug} needs at least two decisions`);
     for (const decision of project.decisions) {
@@ -217,19 +275,8 @@ export function validateContent(
       `${article.slug} related posts`,
       true,
     );
-    if (article.code !== undefined) {
-      if (!article.code || typeof article.code !== "object")
-        fail(`${article.slug} has malformed code`);
-      assertText(article.code.label, `${article.slug} code label`);
-      assertText(article.code.language, `${article.slug} code language`);
-      assertText(article.code.value, `${article.slug} code value`);
-    }
-    if (article.diagram !== undefined) {
-      if (!article.diagram || typeof article.diagram !== "object")
-        fail(`${article.slug} has malformed diagram`);
-      assertTextArray(article.diagram.steps, `${article.slug} diagram steps`);
-      assertText(article.diagram.caption, `${article.slug} diagram caption`);
-    }
+    if (article.diagram !== undefined)
+      assertDiagram(article.diagram, article.slug);
   }
 
   for (const project of projectCollection) {

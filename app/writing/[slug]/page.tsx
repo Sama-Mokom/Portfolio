@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { articles } from "@/content/articles";
 import { getArticle, getProject, articleReadingTime } from "@/lib/content";
 import { Arrow } from "@/components/ui";
-import { CodeBlock } from "@/components/code-block";
+import { Markdown } from "@/components/markdown";
+import { Diagram } from "@/components/diagram";
 import { ArticleReadTracker } from "@/components/article-read-tracker";
 import {
   ReadingProgress,
@@ -85,35 +86,23 @@ export default async function Post({
       <MobileContents sections={article.sections} />
       <div className="editorial-layout">
         <article className="prose">
-          {article.sections.map((section, i) => (
+          {article.sections.map((section) => (
             <section id={section.id} key={section.id}>
               <h2>
                 <a className="heading-anchor" href={`#${section.id}`}>
                   {section.title}
                 </a>
               </h2>
-              {section.paragraphs.map((p, j) => (
-                <p key={j}>{p}</p>
-              ))}
-              {i === 1 && article.code && (
-                <CodeBlock
-                  code={article.code.value}
-                  label={article.code.label}
-                  language={article.code.language}
-                />
-              )}
-              {i === 2 && article.diagram && (
-                <figure className="diagram">
-                  <ol>
-                    {article.diagram.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                  <figcaption>{article.diagram.caption}</figcaption>
-                </figure>
-              )}
+              <Markdown>{section.paragraphs.join("\n\n")}</Markdown>
             </section>
           ))}
+          {article.diagram && (
+            <Diagram
+              steps={article.diagram.steps}
+              caption={article.diagram.caption}
+              chart={article.diagram.mermaid}
+            />
+          )}
           <aside className="author-note">
             <h2>Written from the work.</h2>
             <p>

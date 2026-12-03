@@ -19,6 +19,116 @@ export interface Article {
  */
 export const articles: Article[] = [
   {
+    slug: "what-trivy-put-me-through",
+    title: "What Trivy Put Me Through",
+    summary:
+      "I added a security scanner to CampusDesk’s CI pipeline — one that was already green — and it turned out to be the part that decides whether a release exists at all. What each of my three Trivy scans does, the exit-code trap that makes most gates decorative, and why the scan nobody watches is the one that keeps earning its place.",
+    date: "2026-12-03",
+    tags: ["security", "ci-cd", "docker", "devops"],
+    relatedWork: ["campusdesk"],
+    relatedPosts: [
+      "i-thought-i-had-devops-in-the-bag",
+      "from-ci-cd-theory-to-a-working-aws-deployment-pipeline",
+    ],
+    diagram: {
+      steps: [
+        "Tests pass and the images are built",
+        "The images are published to the registry with their commit tags",
+        "Trivy scans each one and compares what it finds against HIGH and CRITICAL",
+        "A clean scan lets the release manifest be written",
+        "A finding means no manifest, so the published tag cannot be deployed",
+      ],
+      caption:
+        "The release gate end to end: the scan runs after publishing and before anything is allowed to name a release.",
+    },
+    sections: [
+      {
+        id: "the-tool-i-picked-up",
+        title: "The tool I picked up",
+        paragraphs: [
+          "I wanna talk about a DevSecOps tool I just discovered, and what it has put me through. [Trivy](https://trivy.dev/) is an open-source security scanner from Aqua Security, and it has range: it scans files and directories on your filesystem, container images, virtual machine images, remote Git repos, Kubernetes clusters, SBOMs, and a lot more. It runs the scan and reports back what it actually found, not a neat “secure / not secure” verdict — just the findings.",
+          "Those findings cover a few different questions at once. It checks for vulnerabilities in OS packages and application dependencies, misconfigurations in your IaC, exposed secrets and credentials, and the software licenses your dependencies are pulling in. Not all of that runs by default, by the way: vulnerability and secret scanning are on out of the box, while misconfigurations and licenses are opt-in through `--scanners`.",
+          "I’m not gonna go too deep into everything Trivy can do cuz that would be a lot. I haven’t even managed to utilize all the features this tool provides. But I wanna go over how I have personally integrated and used Trivy in my personal projects, because the interesting part of this story turned out not to be the scanner. It was where I put it.",
+          "If you want to point it at something of your own, [the installation docs](https://trivy.dev/docs/latest/getting-started/installation/) cover the container image, the install script, Homebrew, Windows and a handful of package managers, and [the user guide](https://trivy.dev/docs/latest/guide/) is where the rest of it lives.",
+        ],
+      },
+      {
+        id: "the-pipeline-that-was-already-green",
+        title: "The pipeline that was already green",
+        paragraphs: [
+          "I’ll start off by saying I already had a CI pipeline set up that was doing its job for the most part — running tests, building images and publishing them. It belongs to [CampusDesk](/work/campusdesk), the school-document project I’ve been working on. CI almost always looked green. Some time down the line I was making improvements to my pipeline, came across Trivy and decided it would be a good addition to it. So here is the role Trivy plays in my CampusDesk pipeline.",
+          "At that point the pipeline had one shape and one happy path. I push, it runs the tests, it builds the images, and if everything passes it publishes them with the commit tag. Three things had to be true for that to feel like success: the tests passed, the build worked, and the push worked. Not once did the pipeline ask what was inside the image it had just published. Nobody had told it to.",
+          "That isn’t a criticism of the pipeline I had. It’s the normal shape of a pipeline you build on your own, one step at a time, each step added because something went wrong without it. Nothing had gone wrong yet.",
+        ],
+      },
+      {
+        id: "the-scan-that-decides-whether-you-deploy",
+        title: "The scan that decides whether you deploy",
+        paragraphs: [
+          "When tests are run and images are built and published, Trivy automatically scans those images for known vulnerabilities. It’s configured to flag HIGH and CRITICAL, and if any turn up, no deployment manifest is created — so even though the image has already been published to ECR, its tag can’t be used in the CampusDesk deployment workflow.",
+          "The order matters more than it looks. By the time the scan runs, the image is already immutable and already sitting in the registry. What the scan controls isn’t whether the image exists; it’s whether the release exists. My deployment workflow doesn’t accept a tag from ECR directly, it accepts a manifest, and the manifest step is downstream of the scan. So a failed scan leaves an orphan image rather than a bad deployment.",
+          "Something worth knowing if you plan to copy this setup: Trivy exits 0 by default even when it finds something, so flagging alone doesn’t fail a job. The gate only works because the scan is set to exit non-zero on those severities. Skip that step and you get a very readable table of problems and a very green pipeline.",
+          [
+            '```yaml title="the gate, trimmed down to the parts that matter"',
+            "- name: Scan the image",
+            "  run: |",
+            "    trivy image \\",
+            "      --severity HIGH,CRITICAL \\",
+            "      --exit-code 1 \\",
+            '      "$IMAGE_REF"',
+            "```",
+          ].join("\n"),
+          "Those flags are doing three different jobs, and it’s worth knowing which one you’re actually relying on:",
+          "| Flag | What it changes | What the job does without it |\n| --- | --- | --- |\n| `--severity HIGH,CRITICAL` | which findings get reported, and therefore what the exit code reacts to | reports every severity, including LOW |\n| `--exit-code 1` | the exit status when findings exist | prints the findings and passes the job |\n| `--ignore-unfixed` | whether findings with no available fix count | unfixed base-image CVEs block the release |",
+          "There’s a fourth decision hiding behind those three: what to do with findings that have no fix yet. `--ignore-unfixed` drops them from the report and from the gate, which sounds like cheating until a base-image CVE with no patched package sits in front of a release for a week. Whatever you pick there, pick it on purpose and write down why.",
+          "The first time a gate like this fires, the fix is almost never clever. A dependency bump, a regenerated lockfile, a newer base image. The tempting fix is always the clever one — lower the severity, add an ignore file, turn the step into a warning — and it’s tempting for a good reason, which is that a blocked release is annoying and a one-line change unblocks it. The gate is only worth having if you go and make the boring fix.",
+        ],
+      },
+      {
+        id: "the-scan-before-the-image-ships",
+        title: "The scan that runs before the image ships",
+        paragraphs: [
+          "Hopefully that state is rarely ever reached, because Trivy also scans unpublished images when the CI run is triggered by a PR to the repo’s main branch. That one is there to catch potential findings before the images ever reach the publishing stage of the pipeline.",
+          "Two scans on what looks like the same artefact isn’t duplication. They sit on either side of a commitment. The PR scan runs while the fix is still a commit, so the cost of a finding is one more push. The publish scan runs after the image is immutable, so the cost is a new commit, a new build and a new tag. Same finding, very different price.",
+          "There’s a quieter benefit too. The PR scan puts the result next to the diff I was already looking at, which is the one moment a vulnerability competes with nothing else on my screen. The publish scan lands while I’m trying to close out a release, which is the worst possible time to be told about a transitive dependency.",
+        ],
+      },
+      {
+        id: "the-scan-nobody-watches",
+        title: "The scan nobody watches",
+        paragraphs: [
+          "I also have an automated scan of the CampusDesk repo with Trivy on a schedule: at a set time, Trivy scans the codebase and reports any findings in the form of issues. These findings don’t gate any functionality of the codebase; they simply report to the developers — which, on these projects, means me.",
+          "This is the part that keeps earning its place, because the vulnerability database keeps moving — a dependency that was clean when you merged it can pick up a CVE weeks later, and no commit has to happen for that to be true.",
+          "That sounds obvious until you sit with what it means. The database isn’t part of my repository, and the scan pulls it when it runs. So the same commit, scanned on two different days, can produce two different answers, and neither of them is wrong. Nothing in my pipeline can notice that yesterday’s clean result has quietly expired. The schedule is the only thing still asking the question.",
+          "The danger of a scan that can’t fail anything is that it becomes a place where findings go to be forgotten. A list of open issues nobody reads is worse than no scan at all, because it lets me feel covered while nothing gets fixed. What keeps mine useful, so far, is that an open issue is a thing I have to do something with: fix it, or write down why I’m living with it. Both of those are deliberate, and neither happens by itself.",
+          "There’s a second failure mode and it’s quieter. A scheduled job that stopped running looks exactly like a scheduled job that keeps finding nothing. So I check that it ran, not just that it passed.",
+        ],
+      },
+      {
+        id: "what-it-actually-changed",
+        title: "What it actually changed",
+        paragraphs: [
+          "Now, when I implemented all this I thought things would carry on as usual, but little did I know Trivy would give me insight into so many things I previously wasn’t aware of.",
+          "The first thing it changed is what green means to me. Green used to mean the code does what I told it to do. It doesn’t mean that. Green means the tests I wrote passed and the image I built exists. It says nothing about what’s inside that image, and a lot of what’s inside that image is software I never picked deliberately — transitive packages, base-image libraries, the OS underneath. A dependency tree is mostly other people’s decisions that I inherited.",
+          "The second thing it changed is how I read a list of findings. A findings list is a triage queue, not a grade. Some entries are a one-line base-image bump. Some have no fix yet and won’t for a while. Some are in a package I judge no route through my application actually reaches — and that judgement is mine to make, because Trivy reports what’s installed, not what’s reachable. Severity is not risk, and treating the two as the same thing is how a gate ends up switched off.",
+          "The third thing is that it gave me a way to be honest about my own projects. Before this, the answer to “is it secure?” was a shrug and a list of things I did carefully. Now the answer is a report with a date on it, and I can say what it covers and what it doesn’t.",
+          "Because it doesn’t cover everything, and that’s worth being clear about. It knows versions and advisories and known-bad patterns. It does not know whether my authorisation check is correct, whether a permissive rule it flagged is actually reachable from the internet, or whether the package it flagged is load-bearing in my code. It gives me a list of things worth asking about. That’s genuinely useful, and it’s a lot less than a verdict.",
+        ],
+      },
+      {
+        id: "where-ive-landed",
+        title: "Where I’ve landed",
+        paragraphs: [
+          "Three scans, three jobs, and the differences between them are the thing I’d want someone else to take away:",
+          "| Scan | When it runs | What it protects |\n| --- | --- | --- |\n| Image scan | after an image is published | the release — no manifest means no deploy |\n| PR scan | on a pull request to main | the publish stage — findings before the images ship |\n| Repository scan | on a schedule | nothing directly — it keeps findings in front of me |",
+          "None of this is advanced. A scan, a severity filter and a non-zero exit code is about as basic as DevSecOps gets, and it still took me a few passes before any of it meant anything. The trap is that the first version of a gate like this prints findings and passes, the second fails the build on things you can’t fix yet, and the third is the one where every scan has a job you can explain.",
+          "Trivy didn’t make my pipeline smarter. It made it honest. There’s a difference, and the difference is the whole reason I’m writing this down.",
+          "There’s still a lot of it I haven’t used. The IaC checks, for infrastructure I’m only starting to write. The Kubernetes scanning, for a cluster I don’t run yet. The SBOM output, which would make a far better record of a release than a log line does. Those are all on the list. For now the three scans I have do more for how I think about CampusDesk than any of the pipeline steps I added before them. I’ll keep on making improvements and documenting my journey.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "i-thought-i-had-devops-in-the-bag",
     title:
       "I Thought I Had DevOps in the Bag: Six Phases of Hardening a Pipeline That Deployed the Wrong Commit",

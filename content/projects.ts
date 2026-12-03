@@ -240,6 +240,7 @@ export const projects: Project[] = [
       "why-i-built-campusdesk",
       "from-ci-cd-theory-to-a-working-aws-deployment-pipeline",
       "a-claim-is-more-than-a-check",
+      "what-trivy-put-me-through",
     ],
   },
   {

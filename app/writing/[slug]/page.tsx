@@ -34,6 +34,8 @@ export default async function Post({
   const article = getArticle((await params).slug);
   if (!article) notFound();
   const index = articles.findIndex((a) => a.slug === article.slug);
+  const nextArticle =
+    articles.length > 1 ? articles[(index + 1) % articles.length] : null;
   return (
     <div className="container">
       <ReadingProgress />
@@ -130,12 +132,14 @@ export default async function Post({
         <Link className="text-link" href="/writing">
           <Arrow direction="left" /> All writing
         </Link>
-        {articles.length > 1 && (
+        {nextArticle && (
           <Link
             className="text-link"
-            href={`/writing/${articles[(index + 1) % articles.length].slug}`}
+            href={`/writing/${nextArticle.slug}`}
+            title={nextArticle.title}
           >
-            {articles[(index + 1) % articles.length].title} <Arrow />
+            <span className="related-link-title">{nextArticle.title}</span>
+            <Arrow />
           </Link>
         )}
       </nav>

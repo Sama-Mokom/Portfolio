@@ -1150,11 +1150,37 @@ pre {
 }
 .related-links {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 2rem;
   padding-block: 2rem;
   border-top: 1px solid var(--rule);
+}
+/* A long article title must not push the nav past the page width. On one line
+   the title truncates, and the link's tooltip still carries the full text. */
+.related-links > a:not(:last-child) {
+  flex-shrink: 0;
+}
+.related-links > a:last-child {
+  min-width: 0;
+}
+.related-link-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 45em) {
+  .related-links {
+    flex-wrap: nowrap;
+  }
+  /* Half the row is the ceiling for the next-note link: long titles end in an
+     ellipsis instead of running to the page edge. Raise the percentage to show
+     more of the title. */
+  .related-links > a:last-child {
+    max-width: 50%;
+  }
 }
 .article-header {
   max-width: 58rem;

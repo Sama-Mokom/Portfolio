@@ -19,7 +19,7 @@ export const metadata = pageMetadata(
   { absoluteTitle: true },
 );
 export default function Home() {
-  const selected = ["campusdesk", "goldstrat", "netinsight"].map((slug) =>
+  const selected = ["gatehouse", "campusdesk", "goldstrat"].map((slug) =>
     projects.find((p) => p.slug === slug)!,
   );
   return (

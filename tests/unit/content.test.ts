@@ -11,7 +11,7 @@ import {
 describe("published content contract", () => {
   it("validates every real project and article before publishing", () => {
     expect(() => validateContent()).not.toThrow();
-    expect(projects).toHaveLength(5);
+    expect(projects).toHaveLength(6);
     expect(articles.length).toBeGreaterThan(0);
   });
 

@@ -43,6 +43,209 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    slug: "gatehouse",
+    title: "Gatehouse",
+    tagline: "Making deployment identity provable.",
+    cardDescription:
+      "Makes release identity provable from tested image to running host.",
+    thumbnail: "/media/work/gatehouse-thumb.webp",
+    thumbnailAlt:
+      "Gatehouse artwork of cream stone blocks moving through an arch on a blue track",
+    summary:
+      "A deployable reference for build-once, digest-pinned delivery to a staging host on AWS. Its deliberately small demo application—a Fastify API, background worker, scheduler, React/Vite shell and PostgreSQL—exists to investigate a larger question: can a delivery pipeline prove that the release built, tested and approved is the exact release the running system serves? Gatehouse is complete at v1.0.2 as a reference implementation, not a hosted product.",
+    role: "Sole engineer",
+    year: "2026",
+    timeframe: "December 2026",
+    status: "Reference implementation · v1.0.2",
+    technologies: [
+      "AWS",
+      "GitHub Actions",
+      "Docker",
+      "Node.js",
+      "TypeScript",
+      "Fastify",
+      "React",
+      "PostgreSQL",
+      "CloudFormation",
+      "Trivy",
+    ],
+    featured: true,
+    repository: "https://github.com/Sama-Mokom/Gatehouse",
+    live: null,
+    architecture: {
+      nodes: [
+        "Fastify API, worker, scheduler + React/Vite shell · PostgreSQL",
+        "Pull-request gates · config, lint, typecheck, tests, Compose, image builds, smoke, Trivy, secret scan",
+        "Build once · commit-SHA images in immutable Amazon ECR repositories with provenance and an SBOM",
+        "Release manifest · SSM Parameter Store · SHA, image digests, scan status, run identity",
+        "Manual dispatch · protected GitHub environment → one pinned Systems Manager command",
+        "Root-owned host script · digest pull, OCI revision check, migration, recreate, health and evidence",
+      ],
+      description:
+        "The demo application is intentionally small: a Fastify API, background worker, scheduler, React/Vite shell and PostgreSQL. Pull-request validation gates run without an OIDC token. A merge builds each image once, publishes it by commit SHA with provenance and an SBOM, and records the release in an SSM manifest. Deployment is a manual dispatch into a protected environment that resolves that manifest, verifies every digest and sends one pinned command to one host. The host pulls by digest, checks OCI revision labels, migrates once, recreates the stack and returns evidence for the workflow to verify. This is an explanatory reconstruction of the documented delivery path, not a screenshot.",
+    },
+    decisions: [
+      {
+        title: "Build once; promote by digest",
+        choice:
+          "Build each artifact once, test that artifact, publish it by digest, and deploy those same digests without rebuilding.",
+        rejected:
+          "A deploy job that rebuilds would reintroduce drift between the artifact that was tested and the one that runs. Scanning more cannot close that gap.",
+        cost: "Base-image updates must be explicit, reviewed changes rather than incidental rebuilds.",
+      },
+      {
+        title: "Make the release manifest the deploy contract",
+        choice:
+          "Record the commit SHA, image digests, scan status and run identity in a small manifest held in SSM Parameter Store and resolved during deployment.",
+        rejected:
+          "A tag can move and a local build can be stale. A separate release registry would add a service without changing the guarantee for one environment, while SSM was already needed for command and state.",
+        cost: "The manifest must remain reviewable and free of account-specific references, and both CI and the host have to agree on what it means.",
+      },
+      {
+        title: "Separate four identities and make approval a real boundary",
+        choice:
+          "Give the publisher, scanner, deployer and runtime distinct permissions. The deployer role trusts the staging environment rather than a branch; the instance role can pull images and write one deployment parameter but cannot push.",
+        rejected:
+          "Reusing one identity across those steps, trusting a branch to deploy, or keeping a long-lived AWS access key would blur who may perform which action.",
+        cost: "More role definitions, and a considered test for every trust-policy change. No long-lived AWS key exists in the design.",
+      },
+      {
+        title: "Expose a fixed command surface instead of a remote shell",
+        choice:
+          "Let CI invoke one SSM document with a validated SHA and digest-pinned images; that document invokes one root-owned script.",
+        rejected:
+          "Synchronising host scripts from CI or exposing arbitrary command execution would let a compromised deploy job change what runs on the host.",
+        cost: "Host scripts are updated only through a reviewed bootstrap. The deployment path is narrower, so host-side changes need their own deliberate release.",
+      },
+      {
+        title: "Do not roll back images after a completed migration",
+        choice:
+          "If a deployment fails after migrations have run, record the failure and leave a deliberate, visible outage for a human to resolve.",
+        rejected:
+          "Silently serving old application code against a schema that has already moved forward could hide the failure and create a worse inconsistency.",
+        cost: "Recovery is a manual path documented in the rollback runbook, not an automatic image rollback.",
+      },
+    ],
+    sections: [
+      {
+        id: "context",
+        title: "The green check is not the finish line",
+        paragraphs: [
+          "Gatehouse is a deployable reference for build-once, digest-pinned delivery to a staging host on AWS. Its demo application is deliberately small: a Fastify API, a background worker, a scheduler, a React/Vite shell and PostgreSQL. The small surface keeps attention on the larger question of whether a delivery pipeline can make a release provable.",
+          "That question runs from the commit that produced an image to the commit the running system is actually serving. Gatehouse treats the pipeline as a chain of claims to be checked rather than a sequence assumed to work because its final job is green.",
+          "Most CI/CD examples end when a pipeline builds and pushes an image. That shows something was built. It does not show that the image tested is the image deployed, or that the host running it is the release an operator approved. Gatehouse turns those assumptions into explicit contracts.",
+        ],
+      },
+      {
+        id: "problem",
+        title: "Three questions a green pipeline does not answer",
+        paragraphs: [
+          "The design answers three questions:",
+          "- Did CI test exactly the bytes it published, and did it record their identity?\n- Did the host pull and run exactly those bytes?\n- Can the running system prove which commit it serves without trusting the host's self-report?",
+          "Each question crosses a boundary where a plausible-looking success can hide a mismatch. A commit that was never published, a digest that changed after scanning, or a host that reports a label it did not actually pull are all different failures. The pipeline should be able to distinguish them and refuse to call the release complete when it cannot.",
+        ],
+      },
+      {
+        id: "users",
+        title: "One repository, three readers",
+        paragraphs: [
+          "Gatehouse is a reference, not a product. A hiring reviewer should be able to trace every claim to code, a workflow, or a test. A learner should be able to run the stack and break it deliberately. A team should be able to fork the contract without reverse-engineering a cluster.",
+          "The repository treats those readers as first-class users. That is why the design decisions, limits and recovery path are documented alongside the implementation, and why the negative cases are written down rather than implied.",
+        ],
+      },
+      {
+        id: "constraints",
+        title: "Constraints that shape the work",
+        paragraphs: [
+          "I wanted the deployment sequence to remain legible: stop, migrate, recreate and health-check should be visible in one reviewed script. CI should be unable to change host behavior by editing a file in the repository. Pull requests should never receive a cloud identity.",
+          "I also refused to hide the single-host limitations behind availability claims the system cannot support. AWS is the target platform, and the portable seams are documented rather than wrapped in a fictional cloud abstraction. Those constraints make the reference smaller, but they keep its claims inspectable.",
+        ],
+      },
+      {
+        id: "my-role",
+        title: "What I own",
+        paragraphs: [
+          "I am the sole engineer. I designed and implemented the demo application, the platform contract, CI/CD workflows, AWS IAM and CloudFormation, the SSM command boundary, the root-owned host deploy script, the optional recovery module, and the reviewer documentation.",
+          "That documentation includes 15 ADRs, a threat model, trade-off notes and a 20-case negative-test matrix. I treated those as part of the engineering work: a boundary that cannot be explained is difficult to review, and a limit that is hidden is likely to be discovered by someone else under worse conditions.",
+        ],
+      },
+      {
+        id: "architecture",
+        title: "How a release moves",
+        paragraphs: [
+          "A pull request runs config validation, lint, typecheck, unit and integration tests, Compose validation, a non-pushing build of both images, container smoke tests, a blocking Trivy scan, and a full-history secret scan. That path has no OIDC token and no AWS access.",
+          "A merge to main runs the same gates. One build recipe produces each image; the release job publishes by commit SHA to immutable ECR repositories with provenance and an SBOM. CI then pulls the published digests, scans those exact digests, and writes a release manifest to SSM Parameter Store. The manifest records the SHA, image digests, scan status and run identity—not an account ID or registry host.",
+        ],
+      },
+      {
+        id: "engineering-deep-dive",
+        title: "A release that can prove what it is",
+        paragraphs: [
+          "Deployment is a manual dispatch into a protected GitHub environment. The workflow validates the SHA, resolves the manifest, compares every digest against ECR, and applies strict ordering rules. It then sends exactly one pinned SSM command to one instance.",
+          "The host pulls by digest, checks each image's OCI revision label, runs migrations once, recreates the stack, and verifies health and build identity. It prints a stable evidence record. The workflow parses that evidence and independently checks the deployment record before reporting success.",
+          "The important boundary is that a self-reported success is not accepted as proof. The host reports the release SHA it actually observed; the workflow compares that output with the release it resolved from SSM and with the record the host wrote. Each claim has to survive a check, not merely be reported by the component that made it.",
+        ],
+      },
+      {
+        id: "hard-problem",
+        title: "The boundary that survived its first fix",
+        paragraphs: [
+          "One CI fix failed for a reason that was not visible in the job that appeared to fail. Pull-request validation called a reusable workflow that still contained a publish job requesting `id-token: write`. GitHub validates permission requests in called workflows statically, even for jobs that would be skipped, so every pull request failed before any code ran.",
+          "Granting `id-token: write` to pull-request callers would have made the graph compile while giving untrusted code an OIDC token it had no reason to hold. Instead, I kept one composite build recipe and split it into two thin wrappers: one for validation with no OIDC job, and one for publication. The duplicate YAML is deliberate; the permission boundary is the design.",
+          "The same instinct appears in deployment evidence. A pipeline that can only ask the host whether it succeeded has not built a proof. The host has to report what it observed, and the workflow has to compare that report with what it independently expected.",
+        ],
+      },
+      {
+        id: "visual-evidence",
+        title: "Reading the delivery boundary",
+        paragraphs: [
+          "The architecture figure above places the demo application, the build-once publication path, the release manifest, the manual dispatch and the host deploy in sequence. It shows the boundary between the identity used to publish and the identity used to deploy. This is an explanatory reconstruction of the documented flow, not a screenshot of the running system.",
+          "The cover image is conceptual artwork rather than a screenshot: stone blocks approach and pass through an illuminated arch on a blue track. It represents the project visually but is not evidence of runtime behavior; the repository's workflows, tests and documentation carry that evidence.",
+        ],
+      },
+      {
+        id: "outcome",
+        title: "Verification and recovery",
+        paragraphs: [
+          "The repository includes 92 unit and helper tests that pass locally—28 API, 9 web, 27 config-validator, and 28 security-scan tests—plus API integration tests against PostgreSQL in CI. It also documents 20 negative scenarios, including an unpublished commit, a tampered digest, a failed scan gate, a label mismatch, a failed migration, and IAM attempts to exceed each role's permissions. A scheduled scan and a double-build reproducibility workflow check drift that a single release run cannot see.",
+          "Recovery is a separate, optional module and deliberately demonstration-grade. It captures the database and files into a checksummed set, uploads it to a private versioned S3 bucket with SSE-KMS, downloads and verifies it before marking success, and publishes a freshness heartbeat that alarms on missing data. An isolated restore test restores the dump and files into temporary containers, compares row counts and hashes, and starts the recorded API digest against the restored database.",
+          "The mechanics are real, but the RPO and RTO figures are reasoned rather than certified. That distinction belongs in the record alongside the passing checks.",
+        ],
+      },
+      {
+        id: "scope-limits",
+        title: "What it does not claim",
+        paragraphs: [
+          "Gatehouse runs on one EC2 instance with one database. It does not provide high availability, autoscaling, public TLS, or a public application port. The demo application has no authentication. Migrations are forward-only, so automatic rollback after migration would be dishonest. Base images are digest-pinned and third-party actions are SHA-pinned, but the runtime images are not signed.",
+          "There is no Kubernetes, service mesh, chaos suite, or multi-cloud abstraction. Those limits are documented as limits, not deferred as future magic.",
+        ],
+      },
+      {
+        id: "current-state",
+        title: "Current state",
+        paragraphs: [
+          "Gatehouse is complete at v1.0.2 as a reference implementation. It runs locally with one command, is covered by local and CI quality, integration, image, and security-scan paths, and can be wired to an AWS account through a documented, explicit configuration step. It is not presented as a hosted product.",
+        ],
+      },
+      {
+        id: "retrospective",
+        title: "What I would carry forward",
+        paragraphs: [
+          "The most useful lesson is that delivery security is mostly about boundaries and evidence, not pipeline length. A deployment is a chain of claims, and each claim needs a boundary that can be checked: what may request an identity, what may be sent to a host, what the host may pull, and what the workflow is willing to accept as proof.",
+          "Green checks demonstrate execution. Identity, permissions, and verified records make execution trustworthy.",
+        ],
+      },
+      {
+        id: "next-steps",
+        title: "What comes next",
+        paragraphs: [
+          "The open questions in the repository are the real next steps: image signing and verification at the host, measured restore timings, a second environment without hiding OIDC subjects behind an abstraction, and whether provenance labels such as SLSA add honest value here. I would rather leave those visible than add infrastructure that makes the reference look larger than it is.",
+        ],
+      },
+    ],
+    relatedWriting: [],
+  },
+  {
     slug: "campusdesk",
     title: "CampusDesk",
     tagline: "Making university document requests visible.",

@@ -21,7 +21,7 @@ export function publishedRoutes(): string[] {
   ];
   expect(routes).toEqual(expect.arrayContaining(mainRoutes));
   expect(routes.filter((route) => /^\/work\/[^/]+$/.test(route))).toHaveLength(
-    5,
+    6,
   );
   expect(routes.some((route) => /^\/writing\/[^/]+$/.test(route))).toBe(true);
   expect(new Set(routes).size).toBe(routes.length);

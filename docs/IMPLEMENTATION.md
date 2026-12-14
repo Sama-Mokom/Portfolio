@@ -24,8 +24,8 @@
 Shared requirements: 320/375/768/1024/1440 reflow, one h1, skip navigation, semantic landmarks, visible keyboard focus, light/dark, minimum 44px controls, no motion dependency, descriptive links, no fabricated media.
 
 - [x] `/`: home desktop light/dark, tablet light/dark, mobile light/dark. Portrait hero, verified positioning, exactly three selected projects, two notes, current activity and contact. Responsive stacked hero; theme/menu states.
-- [x] `/work`: work desktop/mobile. Five complete case-study entries, other work, lab link. Approved card proportions with larger editorial study entries; responsive stacking. Authored diagrams replace unavailable screenshots.
-- [x] `/work/[slug]`: CampusDesk desktop/mobile template extended to five studies. Header, summary/context/problem/users/constraints/role/architecture/decisions/deep dive/hard problem/evidence/outcome/current state/retrospective/next links. Desktop marginal and mobile disclosure index, progress, native detail states.
+- [x] `/work`: work desktop/mobile. Six complete case-study entries, other work, lab link. Approved card proportions with larger editorial study entries; responsive stacking. Authored diagrams replace unavailable screenshots.
+- [x] `/work/[slug]`: CampusDesk desktop/mobile template extended to six studies. Header, summary/context/problem/users/constraints/role/architecture/decisions/deep dive/hard problem/evidence/outcome/current state/retrospective/next links. Desktop marginal and mobile disclosure index, progress, native detail states.
 - [x] `/about`: about desktop/mobile. Narrative, genuine portrait, anchored journey/experience/education/skills/beyond/values, accessibility statement. Responsive index and timeline.
 - [x] `/writing`: writing desktop/mobile. Featured note and editorial list, real tags and RSS. No invented article photography or publication dates.
 - [x] `/writing/[slug]`, `/writing/tags/[tag]`: no supplied mockup. Editorial prose, contents, progress, illustrative code labelled, related content, static tag archives.

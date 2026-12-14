@@ -14,7 +14,7 @@ function toProjectSlug(title: string): string {
 
 export const metadata = pageMetadata(
   "Work",
-  "Five engineering case studies: decisions, difficult bugs, and what the evidence actually says.",
+  "Six engineering case studies: decisions, difficult bugs, and what the evidence actually says.",
   "/work",
 );
 export default function Work() {
@@ -23,7 +23,7 @@ export default function Work() {
       <PageIntro
         eyebrow="Featured work"
         title="Projects that create real impact."
-        description="University systems, mobile network measurement, production contributions and experiments that challenged my assumptions. Here is what I built, and what I learned."
+        description="Provable deployment, university systems, mobile network measurement, production contributions and experiments that challenged my assumptions. Here is what I built, and what I learned."
       />
       <div className="project-grid project-grid--work">
         {projects.map((p, i) => (

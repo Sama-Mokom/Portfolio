@@ -45,7 +45,7 @@ The résumé export requires the production server and writes `public/mokom-resu
 
 - `app/`: routes, metadata, feed, sitemap, error states and contact endpoint.
 - `components/`: navigation, footer, project previews, article tools and contact form.
-- `content/projects.ts`: five case studies, documented architecture and decisions.
+- `content/projects.ts`: six case studies, documented architecture and decisions.
 - `content/articles.ts`: newly authored notes based on the supplied project record. Code examples are explicitly illustrative.
 - `content/profile.ts`: canonical profile, experience and supporting content.
 - `content/profile-secondary.ts`: expanded About and Lab narratives.

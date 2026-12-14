@@ -50,7 +50,7 @@ Next App Router maps this folder structure directly to URLs. A `page.tsx` serves
 - `app/layout.tsx` is the outer HTML document for every route. It loads locally bundled Newsreader, Inter and IBM Plex Mono font files from installed Fontsource packages; imports `styles/globals.css`; and places the shared `SiteHeader`, `main`, skip link, and `SiteFooter` around route content.
   - It also runs a tiny pre-hydration theme script in `<head>`. That script selects a saved `localStorage` theme or the system preference before paint, which avoids a light/dark flash. Keep the script and header’s theme logic aligned if changing the theme storage key or behavior.
   - It sets the metadata base from `lib/metadata.ts` and exposes the RSS alternate feed.
-- `app/page.tsx` is `/`, the home page. It explicitly selects the `campusdesk`, `goldstrat`, and `netinsight` records for the three home cards; shows the first two articles; adds Person JSON-LD; and contains the home-only copy, portrait, calls to action, status strip, and section ordering. Change the selected-work order here; change card data in `content/projects.ts`.
+- `app/page.tsx` is `/`, the home page. It explicitly selects the `gatehouse`, `campusdesk`, and `goldstrat` records for the three home cards; shows the first two articles; adds Person JSON-LD; and contains the home-only copy, portrait, calls to action, status strip, and section ordering. Change the selected-work order here; change card data in `content/projects.ts`.
 - `app/icon.svg` provides the application favicon.
 - `app/not-found.tsx` is the shared 404 page.
 - `app/error.tsx` is the client-side route error boundary. `reset()` lets a visitor retry rendering after a recoverable route error.
@@ -114,7 +114,8 @@ Next App Router maps this folder structure directly to URLs. A `page.tsx` serves
 
 There is no CMS or remote content service. These modules are the single source of truth for published data. They are intentionally TypeScript rather than Markdown so routes can reliably compose cross-links, diagrams, metadata, and validation rules.
 
-- `content/projects.ts` defines the `Project`, `ContentSection`, and `ProjectDecision` contracts and contains five detailed case studies:
+- `content/projects.ts` defines the `Project`, `ContentSection`, and `ProjectDecision` contracts and contains six detailed case studies:
+  - `gatehouse`
   - `campusdesk`
   - `goldstrat`
   - `netinsight`

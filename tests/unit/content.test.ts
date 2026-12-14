@@ -4,6 +4,7 @@ import { projects } from "@/content/projects";
 import {
   getArticle,
   getProject,
+  isoDateTime,
   readingTime,
   validateContent,
 } from "@/lib/content";
@@ -22,6 +23,10 @@ describe("published content contract", () => {
     expect(getProject("does-not-exist")).toBeUndefined();
     expect(getArticle(articles[0].slug)).toBe(articles[0]);
     expect(getArticle("does-not-exist")).toBeUndefined();
+  });
+
+  it("promotes calendar dates to full ISO datetimes for structured data", () => {
+    expect(isoDateTime("2026-11-12")).toBe("2026-11-12T00:00:00+01:00");
   });
 
   it("rejects duplicate project URLs", () => {

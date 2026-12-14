@@ -12,6 +12,7 @@ import {
   siteUrl,
 } from "@/lib/metadata";
 import { profile } from "@/content/profile";
+import { isoDateTime } from "@/lib/content";
 export const metadata = pageMetadata(
   "Nkeng Sama Mokom | Software Engineer in Cameroon",
   siteDescription,
@@ -45,7 +46,7 @@ export default function Home() {
                 url: siteUrl,
                 name: `${siteName} — Software Engineer in Cameroon`,
                 description: siteDescription,
-                dateModified: profile.lastUpdated,
+                dateModified: isoDateTime(profile.lastUpdated),
                 isPartOf: { "@id": `${siteUrl}/#website` },
                 mainEntity: { "@id": `${siteUrl}/#person` },
               },

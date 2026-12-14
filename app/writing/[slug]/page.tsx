@@ -1,7 +1,12 @@
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { articles } from "@/content/articles";
-import { getArticle, getProject, articleReadingTime } from "@/lib/content";
+import {
+  getArticle,
+  getProject,
+  articleReadingTime,
+  isoDateTime,
+} from "@/lib/content";
 import { Arrow } from "@/components/ui";
 import { Markdown } from "@/components/markdown";
 import { Diagram } from "@/components/diagram";
@@ -48,7 +53,7 @@ export default async function Post({
             "@type": "BlogPosting",
             headline: article.title,
             description: article.summary,
-            datePublished: article.date,
+            datePublished: isoDateTime(article.date),
             author: {
               "@type": "Person",
               name: "Nkeng Sama Mokom",

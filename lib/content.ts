@@ -38,6 +38,12 @@ export function isThinTag(tag: string): boolean {
   return tagArticleCount(tag) < THIN_TAG_MIN_ARTICLES;
 }
 
+/** Structured data (schema.org) dates must be full ISO 8601 datetimes, not
+ * bare `YYYY-MM-DD` dates; content dates are calendar dates in WAT (UTC+1). */
+export function isoDateTime(date: string): string {
+  return `${date}T00:00:00+01:00`;
+}
+
 /** Whole minutes at the blueprint's 200-word prose reading rate. */
 export function readingTime(text: string): number {
   const words = text.trim().match(/\S+/g)?.length ?? 0;

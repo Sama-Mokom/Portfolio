@@ -73,7 +73,7 @@ describe("Analytics component", () => {
       src: "https://cloud.umami.is/script.js",
       strategy: "afterInteractive",
       "data-website-id": "53af9aa7-911f-4e0f-ad64-fc708e15bdb9",
-      "data-domains": "samamokom.vercel.app",
+      "data-domains": "samamokom.dev",
       "data-exclude-search": "true",
     });
   });

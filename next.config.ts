@@ -5,7 +5,17 @@ const config: NextConfig = {
   allowedDevOrigins: ["192.168.1.248", "127.0.0.1"],
   images: { formats: ["image/avif", "image/webp"] },
   async redirects() {
-    return [{ source: "/index.html", destination: "/", permanent: true }];
+    return [
+      { source: "/index.html", destination: "/", permanent: true },
+      // The deployment's own *.vercel.app host must not compete with the
+      // canonical apex domain. Only that exact host is rewritten.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "samamokom.vercel.app" }],
+        destination: "https://samamokom.dev/:path*",
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [

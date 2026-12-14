@@ -200,7 +200,7 @@ Only `public/` is web-exposed by Next. Keep raw/private materials outside it.
 - `docs/CONTENT_REQUIREMENTS.md` mirrors the remaining content/evidence requirements in a reader-facing checklist.
 - `REFFERENCE_MAP.md` and `MOCKUPS_MAP.md` map supplied visual references to the designed pages. Note the spelling of `REFFERENCE_MAP.md` in the actual filename.
 - `OPTIMIZATION_CHECKLIST.md` is a broader pre-launch/operational checklist.
-- `DEPLOYMENT.md` is the Vercel deployment guide for the Next.js application (`https://samamokom.vercel.app`).
+- `DEPLOYMENT.md` is the Vercel deployment guide for the Next.js application (`https://samamokom.dev`).
 
 ## 10. Legacy/reference files at the repository root
 

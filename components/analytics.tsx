@@ -1,7 +1,7 @@
 import Script from "next/script";
 
 const UMAMI_SCRIPT_URL = "https://cloud.umami.is/script.js";
-const UMAMI_DOMAIN = "samamokom.vercel.app";
+const UMAMI_DOMAIN = "samamokom.dev";
 
 export function Analytics() {
   const websiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim();
